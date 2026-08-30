@@ -1,21 +1,21 @@
-package pkg
+package gobox
 
 import (
 	"context"
 	"encoding/json"
-	"github.com/fr33dman/gobox/pkg/repo"
+	repo2 "github.com/fr33dman/gobox/repo"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // Outbox persists domain events into the Postgres outbox table.
 type Outbox struct {
-	repo *repo.Queries
+	repo *repo2.Queries
 }
 
 // NewOutbox binds the service to any pgx-compatible query executor or transaction.
-func NewOutbox(dbtx repo.DBTX) *Outbox {
+func NewOutbox(dbtx repo2.DBTX) *Outbox {
 	return &Outbox{
-		repo.New(dbtx),
+		repo2.New(dbtx),
 	}
 }
 
@@ -23,7 +23,7 @@ func NewOutbox(dbtx repo.DBTX) *Outbox {
 func (o *Outbox) Produce(ctx context.Context, ev Event) (createdEv Event, err error) {
 	var (
 		payload, headers json.RawMessage
-		row              repo.Outbox
+		row              repo2.Outbox
 	)
 	// Payload and headers are stored as jsonb, so callers can pass plain Go values.
 	payload, err = json.Marshal(ev.Payload)
@@ -34,7 +34,7 @@ func (o *Outbox) Produce(ctx context.Context, ev Event) (createdEv Event, err er
 	if err != nil {
 		return Event{}, err
 	}
-	newInsert := repo.InsertNewMessageParams{
+	newInsert := repo2.InsertNewMessageParams{
 		AggregateType: ev.AggregateType,
 		AggregateID:   ev.AggregateId,
 		EventType:     ev.EventType,

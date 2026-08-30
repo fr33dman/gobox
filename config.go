@@ -1,4 +1,4 @@
-package pkg
+package gobox
 
 import "github.com/caarlos0/env"
 
