@@ -12,7 +12,7 @@ var (
 	//go:embed sql/migrations
 	migrations embed.FS
 	// goose expects the path relative to the embedded filesystem root above.
-	migrationDir = "./sql/migrations"
+	migrationDir = "sql/migrations"
 )
 
 // MigrateOutboxTable applies the embedded outbox schema migrations to the target database.
