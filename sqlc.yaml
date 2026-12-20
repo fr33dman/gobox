@@ -1,10 +1,11 @@
 ---
 version: "2"
 sql:
-  - schema: "sql/migrations"
-    queries: "sql/queries/*"
+  - schema: "outbox/internal/postgres/migrations"
+    queries: "outbox/internal/postgres/queries/*"
     engine: "postgresql"
     gen:
       go:
-        out: "repo"
+        package: "sqlc"
+        out: "outbox/internal/postgres/sqlc"
         sql_package: "pgx/v5"

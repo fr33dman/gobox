@@ -1,0 +1,326 @@
+[
+  {
+    "AggregateType": "customer",
+    "AggregateID": "customer-001",
+    "EventType": "customer.registered",
+    "Payload": "{\"id\": \"customer-001\", \"name\": \"Анна\", \"plan\": \"free\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"customer-001-1\"}",
+    "DedupKey": "customer-001:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "order",
+    "AggregateID": "order-001",
+    "EventType": "order.placed",
+    "Payload": "{\"id\": \"order-001\", \"total_minor\": 129900, \"currency\": \"RUB\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"order-001-1\"}",
+    "DedupKey": "order-001:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "invoice",
+    "AggregateID": "invoice-001",
+    "EventType": "invoice.issued",
+    "Payload": "{\"id\": \"invoice-001\", \"total_minor\": 129900, \"currency\": \"RUB\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"invoice-001-1\"}",
+    "DedupKey": "invoice-001:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "document",
+    "AggregateID": "document-001",
+    "EventType": "document.created",
+    "Payload": "{\"id\": \"document-001\", \"title\": \"Договор\", \"status\": \"draft\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"document-001-1\"}",
+    "DedupKey": "document-001:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "customer",
+    "AggregateID": "customer-002",
+    "EventType": "customer.registered",
+    "Payload": "{\"id\": \"customer-002\", \"name\": \"Анна\", \"plan\": \"free\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"customer-002-1\"}",
+    "DedupKey": "customer-002:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "order",
+    "AggregateID": "order-002",
+    "EventType": "order.placed",
+    "Payload": "{\"id\": \"order-002\", \"total_minor\": 129900, \"currency\": \"RUB\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"order-002-1\"}",
+    "DedupKey": "order-002:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "invoice",
+    "AggregateID": "invoice-002",
+    "EventType": "invoice.issued",
+    "Payload": "{\"id\": \"invoice-002\", \"total_minor\": 129900, \"currency\": \"RUB\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"invoice-002-1\"}",
+    "DedupKey": "invoice-002:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "document",
+    "AggregateID": "document-002",
+    "EventType": "document.created",
+    "Payload": "{\"id\": \"document-002\", \"title\": \"Договор\", \"status\": \"draft\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"document-002-1\"}",
+    "DedupKey": "document-002:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "customer",
+    "AggregateID": "customer-003",
+    "EventType": "customer.registered",
+    "Payload": "{\"id\": \"customer-003\", \"name\": \"Анна\", \"plan\": \"free\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"customer-003-1\"}",
+    "DedupKey": "customer-003:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "order",
+    "AggregateID": "order-003",
+    "EventType": "order.placed",
+    "Payload": "{\"id\": \"order-003\", \"total_minor\": 129900, \"currency\": \"RUB\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"order-003-1\"}",
+    "DedupKey": "order-003:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "invoice",
+    "AggregateID": "invoice-003",
+    "EventType": "invoice.issued",
+    "Payload": "{\"id\": \"invoice-003\", \"total_minor\": 129900, \"currency\": \"RUB\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"invoice-003-1\"}",
+    "DedupKey": "invoice-003:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "document",
+    "AggregateID": "document-003",
+    "EventType": "document.created",
+    "Payload": "{\"id\": \"document-003\", \"title\": \"Договор\", \"status\": \"draft\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"document-003-1\"}",
+    "DedupKey": "document-003:1",
+    "Seq": 1
+  },
+  {
+    "AggregateType": "customer",
+    "AggregateID": "customer-001",
+    "EventType": "customer.plan_changed",
+    "Payload": "{\"id\": \"customer-001\", \"plan\": \"pro\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"customer-001-2\"}",
+    "DedupKey": "customer-001:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "order",
+    "AggregateID": "order-001",
+    "EventType": "order.paid",
+    "Payload": "{\"id\": \"order-001\", \"payment_method\": \"card\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"order-001-2\"}",
+    "DedupKey": "order-001:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "invoice",
+    "AggregateID": "invoice-001",
+    "EventType": "invoice.sent",
+    "Payload": "{\"id\": \"invoice-001\", \"channel\": \"email\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"invoice-001-2\"}",
+    "DedupKey": "invoice-001:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "document",
+    "AggregateID": "document-001",
+    "EventType": "document.edited",
+    "Payload": "{\"id\": \"document-001\", \"title\": \"Договор поставки\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"document-001-2\"}",
+    "DedupKey": "document-001:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "customer",
+    "AggregateID": "customer-002",
+    "EventType": "customer.plan_changed",
+    "Payload": "{\"id\": \"customer-002\", \"plan\": \"pro\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"customer-002-2\"}",
+    "DedupKey": "customer-002:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "order",
+    "AggregateID": "order-002",
+    "EventType": "order.paid",
+    "Payload": "{\"id\": \"order-002\", \"payment_method\": \"card\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"order-002-2\"}",
+    "DedupKey": "order-002:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "invoice",
+    "AggregateID": "invoice-002",
+    "EventType": "invoice.sent",
+    "Payload": "{\"id\": \"invoice-002\", \"channel\": \"email\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"invoice-002-2\"}",
+    "DedupKey": "invoice-002:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "document",
+    "AggregateID": "document-002",
+    "EventType": "document.edited",
+    "Payload": "{\"id\": \"document-002\", \"title\": \"Договор поставки\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"document-002-2\"}",
+    "DedupKey": "document-002:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "customer",
+    "AggregateID": "customer-003",
+    "EventType": "customer.plan_changed",
+    "Payload": "{\"id\": \"customer-003\", \"plan\": \"pro\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"customer-003-2\"}",
+    "DedupKey": "customer-003:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "order",
+    "AggregateID": "order-003",
+    "EventType": "order.paid",
+    "Payload": "{\"id\": \"order-003\", \"payment_method\": \"card\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"order-003-2\"}",
+    "DedupKey": "order-003:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "invoice",
+    "AggregateID": "invoice-003",
+    "EventType": "invoice.sent",
+    "Payload": "{\"id\": \"invoice-003\", \"channel\": \"email\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"invoice-003-2\"}",
+    "DedupKey": "invoice-003:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "document",
+    "AggregateID": "document-003",
+    "EventType": "document.edited",
+    "Payload": "{\"id\": \"document-003\", \"title\": \"Договор поставки\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"document-003-2\"}",
+    "DedupKey": "document-003:2",
+    "Seq": 2
+  },
+  {
+    "AggregateType": "customer",
+    "AggregateID": "customer-001",
+    "EventType": "customer.deactivated",
+    "Payload": "{\"id\": \"customer-001\", \"reason\": \"requested_by_customer\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"customer-001-3\"}",
+    "DedupKey": "customer-001:3",
+    "Seq": 3
+  },
+  {
+    "AggregateType": "order",
+    "AggregateID": "order-001",
+    "EventType": "order.shipped",
+    "Payload": "{\"id\": \"order-001\", \"carrier\": \"pickup\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"order-001-3\"}",
+    "DedupKey": "order-001:3",
+    "Seq": 3
+  },
+  {
+    "AggregateType": "invoice",
+    "AggregateID": "invoice-001",
+    "EventType": "invoice.settled",
+    "Payload": "{\"id\": \"invoice-001\", \"balance_minor\": 0}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"invoice-001-3\"}",
+    "DedupKey": "invoice-001:3",
+    "Seq": 3
+  },
+  {
+    "AggregateType": "document",
+    "AggregateID": "document-001",
+    "EventType": "document.published",
+    "Payload": "{\"id\": \"document-001\", \"status\": \"published\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"document-001-3\"}",
+    "DedupKey": "document-001:3",
+    "Seq": 3
+  },
+  {
+    "AggregateType": "customer",
+    "AggregateID": "customer-002",
+    "EventType": "customer.deactivated",
+    "Payload": "{\"id\": \"customer-002\", \"reason\": \"requested_by_customer\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"customer-002-3\"}",
+    "DedupKey": "customer-002:3",
+    "Seq": 3
+  },
+  {
+    "AggregateType": "order",
+    "AggregateID": "order-002",
+    "EventType": "order.shipped",
+    "Payload": "{\"id\": \"order-002\", \"carrier\": \"pickup\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"order-002-3\"}",
+    "DedupKey": "order-002:3",
+    "Seq": 3
+  },
+  {
+    "AggregateType": "invoice",
+    "AggregateID": "invoice-002",
+    "EventType": "invoice.settled",
+    "Payload": "{\"id\": \"invoice-002\", \"balance_minor\": 0}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"invoice-002-3\"}",
+    "DedupKey": "invoice-002:3",
+    "Seq": 3
+  },
+  {
+    "AggregateType": "document",
+    "AggregateID": "document-002",
+    "EventType": "document.published",
+    "Payload": "{\"id\": \"document-002\", \"status\": \"published\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"document-002-3\"}",
+    "DedupKey": "document-002:3",
+    "Seq": 3
+  },
+  {
+    "AggregateType": "customer",
+    "AggregateID": "customer-003",
+    "EventType": "customer.deactivated",
+    "Payload": "{\"id\": \"customer-003\", \"reason\": \"requested_by_customer\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"customer-003-3\"}",
+    "DedupKey": "customer-003:3",
+    "Seq": 3
+  },
+  {
+    "AggregateType": "order",
+    "AggregateID": "order-003",
+    "EventType": "order.shipped",
+    "Payload": "{\"id\": \"order-003\", \"carrier\": \"pickup\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"order-003-3\"}",
+    "DedupKey": "order-003:3",
+    "Seq": 3
+  },
+  {
+    "AggregateType": "invoice",
+    "AggregateID": "invoice-003",
+    "EventType": "invoice.settled",
+    "Payload": "{\"id\": \"invoice-003\", \"balance_minor\": 0}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"invoice-003-3\"}",
+    "DedupKey": "invoice-003:3",
+    "Seq": 3
+  },
+  {
+    "AggregateType": "document",
+    "AggregateID": "document-003",
+    "EventType": "document.published",
+    "Payload": "{\"id\": \"document-003\", \"status\": \"published\"}",
+    "Headers": "{\"source\": \"storefront\", \"trace_id\": \"document-003-3\"}",
+    "DedupKey": "document-003:3",
+    "Seq": 3
+  }
+]
