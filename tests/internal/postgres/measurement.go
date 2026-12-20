@@ -2,12 +2,21 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/fr33dman/gobox/outbox"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+// BatchMeasurement records both client-side durations and the server commit timestamp.
+type BatchMeasurement struct {
+	Events      []outbox.Event
+	CommittedAt time.Time
+	Commit      time.Duration
+	Transaction time.Duration
+}
 
 // CheckCommitTimestamps checks the server setting before starting a measured workload.
 func (c *Client) CheckCommitTimestamps(ctx context.Context) error {
@@ -16,17 +25,9 @@ func (c *Client) CheckCommitTimestamps(ctx context.Context) error {
 		return err
 	}
 	if !enabled {
-		return fmt.Errorf("benchmark requires PostgreSQL track_commit_timestamp=on")
+		return errors.New("benchmark requires PostgreSQL track_commit_timestamp=on")
 	}
 	return nil
-}
-
-// BatchMeasurement records both client-side durations and the server commit timestamp.
-type BatchMeasurement struct {
-	Events      []outbox.Event
-	CommittedAt time.Time
-	Commit      time.Duration
-	Transaction time.Duration
 }
 
 // WriteMeasuredBatch measures BEGIN through COMMIT and the COMMIT call separately.
@@ -48,6 +49,7 @@ func (c *Client) WriteMeasuredBatch(ctx context.Context, events []outbox.Event) 
 	if err := tx.QueryRow(ctx, "SELECT (pg_current_xact_id()::xid)::text").Scan(&xid); err != nil {
 		return BatchMeasurement{}, err
 	}
+
 	commitStartedAt := time.Now()
 	if err := tx.Commit(ctx); err != nil {
 		return BatchMeasurement{}, err
@@ -63,9 +65,12 @@ func (c *Client) WriteMeasuredBatch(ctx context.Context, events []outbox.Event) 
 	if !committed.Valid {
 		return BatchMeasurement{}, fmt.Errorf("no commit timestamp for transaction %s", xid)
 	}
+
 	return BatchMeasurement{
-		Events: stored, CommittedAt: committed.Time,
-		Commit: finishedAt.Sub(commitStartedAt), Transaction: finishedAt.Sub(startedAt),
+		Events:      stored,
+		CommittedAt: committed.Time,
+		Commit:      finishedAt.Sub(commitStartedAt),
+		Transaction: finishedAt.Sub(startedAt),
 	}, nil
 }
 

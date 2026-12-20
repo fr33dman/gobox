@@ -5,6 +5,8 @@ import html
 import json
 from pathlib import Path
 
+from summary import case_row, write_summary
+
 
 CASES = (
     ("write-only", "Write only"),
@@ -52,7 +54,7 @@ th:first-child { text-align: left; }
 <header>
 <h1>GoBoX benchmark</h1>
 <p>{workload}</p>
-<p><a href="results.json">Download JSON results</a></p>
+<p><a href="dashboard.html">Interactive comparison</a> · <a href="summary-v2.csv">Download CSV with PostgreSQL metrics</a> · <a href="results.json">Download JSON results</a></p>
 </header>
 <main>{sections}</main>
 </body>
@@ -277,6 +279,10 @@ def main():
 
     # Keep case metrics intact in the combined export so it remains machine readable.
     (args.directory / "results.json").write_text(json.dumps(reports, indent=2) + "\n", encoding="utf-8")
+    rows = (case_row(report, order) for order, report in enumerate(reports, 1))
+    dashboard = write_summary(args.directory, rows)
+    print(f"Benchmark dashboard: {dashboard.resolve()}")
+
     page = args.directory / "report.html"
     page.write_text(render_report(reports), encoding="utf-8")
     print(f"Benchmark report: {page.resolve()}")

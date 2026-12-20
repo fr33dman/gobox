@@ -43,6 +43,7 @@ func (c *Client) DatabaseStats(ctx context.Context) (DatabaseStats, error) {
 	if err != nil {
 		return DatabaseStats{}, fmt.Errorf("read PostgreSQL database statistics: %w", err)
 	}
+
 	return stats, nil
 }
 

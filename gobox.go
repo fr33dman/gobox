@@ -25,6 +25,7 @@ func NewOutbox(dbtx outbox.DBTX) *Outbox {
 }
 
 // MigrateOutboxTable applies the embedded PostgreSQL migrations.
+// Use a direct connection or session pooling for the migration advisory lock.
 func MigrateOutboxTable(ctx context.Context, db *sql.DB, cfg Configuration) error {
 	return outbox.MigrateOutboxTable(ctx, db, cfg)
 }

@@ -1,0 +1,26 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: gobox-migrate-
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: fr33dman/gobox:v1.2.3 # Match the application's exact GoBoX version.
+          command: ["/app/gobox-migrate"]
+          env:
+            - name: GOBOX_DATABASE_URL
+              value: "postgres://migrator:PASSWORD@postgres:5432/app?search_path=public"
+            - name: GOBOX_GOOSE_TABLE_NAME
+              value: "goose_db_version_outbox" # Optional, shown with its default.
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault

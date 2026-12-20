@@ -1,42 +1,97 @@
-// Package relay defines the delivery contract between a committed outbox and a broker.
+// Package relay connects a source, an ordered publisher and a checkpoint writer.
 package relay
 
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/fr33dman/gobox/outbox"
 )
 
 type (
-	// Deliver publishes a batch of committed events. A nil result means that the
-	// broker has acknowledged every event in the batch.
-	Deliver func(context.Context, []outbox.Event) error
+	// Receipt records when the publisher observed Kafka's acknowledgement.
+	Receipt struct {
+		ID          [16]byte
+		PublishedAt time.Time
+	}
 
-	// Source reads committed events until cancellation or an error. It may persist
-	// progress through a batch only after deliver returns nil. A batch can be
-	// delivered again if the process stops before its progress is persisted.
+	// Deliver returns one acknowledgement per event, in input order.
+	Deliver func(context.Context, []outbox.Event) ([]Receipt, error)
+
+	// Source binds a database session to the delivery pipeline for one run.
 	Source interface {
-		Run(ctx context.Context, deliver Deliver) error
+		Run(context.Context, Deliver) error
 	}
 
-	// Publisher sends events using their original IDs. Publish returns nil only
-	// after the broker has acknowledged all events.
-	Publisher interface {
-		Publish(ctx context.Context, events []outbox.Event) error
+	// Batch transfers ownership of committed events and their source checkpoint.
+	// An empty batch is an ordered progress marker and bypasses the broker.
+	Batch[T any] struct {
+		Events     []outbox.Event
+		Checkpoint T
 	}
 
-	// Relay holds the source and publisher for one delivery process.
-	Relay struct {
-		Source    Source
-		Publisher Publisher
+	// Confirmation carries only acknowledged rows and their original checkpoint.
+	Confirmation[T any] struct {
+		Receipts   []Receipt
+		Checkpoint T
+	}
+
+	// Pipeline keeps the source's checkpoint type opaque to the publisher.
+	// Write consumes confirmations until its input closes, including during shutdown.
+	Pipeline[T any] struct {
+		Read    func(context.Context, chan<- Batch[T]) error
+		Publish Deliver
+		Write   func(context.Context, <-chan Confirmation[T]) error
 	}
 )
 
-// Run connects the source to the publisher until stopped or delivery fails.
-func (r *Relay) Run(ctx context.Context) error {
-	if r.Source == nil || r.Publisher == nil {
-		return errors.New("relay requires a source and publisher")
+var errIncompletePipeline = errors.New("relay requires a reader, publisher and checkpoint writer")
+
+// Run joins every stage before the source can release its database connection.
+func (p Pipeline[T]) Run(ctx context.Context) error {
+	if p.Read == nil || p.Publish == nil || p.Write == nil {
+		return errIncompletePipeline
 	}
-	return r.Source.Run(ctx, r.Publisher.Publish)
+
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+
+	// A rendezvous at each boundary bounds read ahead to one batch per stage.
+	batches := make(chan Batch[T])
+	confirmations := make(chan Confirmation[T])
+	writerDone := make(chan struct{})
+	publisherDone := make(chan struct{})
+
+	var writeErr error
+	go func() {
+		defer close(writerDone)
+		writeErr = p.Write(ctx, confirmations)
+		if writeErr != nil {
+			cancel(writeErr)
+		}
+	}()
+
+	go func() {
+		defer close(publisherDone)
+		defer close(confirmations)
+		if err := publish(ctx, p.Publish, batches, confirmations, writerDone); err != nil {
+			cancel(err)
+		}
+	}()
+
+	if err := p.Read(ctx, batches); err != nil {
+		cancel(err)
+	}
+	close(batches)
+
+	<-publisherDone
+	<-writerDone
+
+	// A failed final flush must remain visible even during a requested stop.
+	if writeErr != nil {
+		return writeErr
+	}
+
+	return context.Cause(ctx)
 }

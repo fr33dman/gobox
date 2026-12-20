@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 )
 
+const migrationTable = "goose_db_version_outbox"
+
 // PrepareDatabase creates the test schema and applies the outbox migrations.
 // Replication mode also gets its own publication and slot.
 func (c *Client) PrepareDatabase(ctx context.Context, replication bool) error {
@@ -25,6 +27,7 @@ func (c *Client) PrepareDatabase(ctx context.Context, replication bool) error {
 	if replication {
 		return c.prepareReplication(ctx)
 	}
+
 	return nil
 }
 

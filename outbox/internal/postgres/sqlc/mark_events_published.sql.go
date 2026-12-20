@@ -11,13 +11,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const markEventsPublished = `-- name: MarkEventsPublished :exec
-UPDATE outbox
-SET published_at = clock_timestamp()
-WHERE id = ANY($1::uuid[])
+const markEventsPublished = `-- name: MarkEventsPublished :execrows
+UPDATE outbox AS o
+SET published_at = COALESCE(o.published_at, ack.published_at)
+FROM (
+    SELECT unnest($1::uuid[]) AS id,
+           unnest($2::timestamptz[]) AS published_at
+) AS ack
+WHERE o.id = ack.id
 `
 
-func (q *Queries) MarkEventsPublished(ctx context.Context, eventIds []pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, markEventsPublished, eventIds)
-	return err
+type MarkEventsPublishedParams struct {
+	EventIds []pgtype.UUID
+	AckTimes []pgtype.Timestamptz
+}
+
+func (q *Queries) MarkEventsPublished(ctx context.Context, arg MarkEventsPublishedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markEventsPublished, arg.EventIds, arg.AckTimes)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

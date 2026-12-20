@@ -11,27 +11,29 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type stubDBTX struct {
-	queryRow func(ctx context.Context, sql string, args ...interface{}) pgx.Row
-}
+type (
+	stubDBTX struct {
+		queryRow func(ctx context.Context, sql string, args ...any) pgx.Row
+	}
 
-func (s stubDBTX) Exec(context.Context, string, ...interface{}) (pgconn.CommandTag, error) {
+	stubRow struct {
+		scan func(dest ...any) error
+	}
+)
+
+func (s stubDBTX) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
 	panic("unexpected Exec call")
 }
 
-func (s stubDBTX) Query(context.Context, string, ...interface{}) (pgx.Rows, error) {
+func (s stubDBTX) Query(context.Context, string, ...any) (pgx.Rows, error) {
 	panic("unexpected Query call")
 }
 
-func (s stubDBTX) QueryRow(ctx context.Context, sql string, args ...interface{}) pgx.Row {
+func (s stubDBTX) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
 	return s.queryRow(ctx, sql, args...)
 }
 
-type stubRow struct {
-	scan func(dest ...interface{}) error
-}
-
-func (r stubRow) Scan(dest ...interface{}) error {
+func (r stubRow) Scan(dest ...any) error {
 	return r.scan(dest...)
 }
 
@@ -50,12 +52,12 @@ func TestOutboxProduceStoresAndReturnsPersistedEvent(t *testing.T) {
 		Seq:           7,
 	}
 
-	var capturedArgs []interface{}
+	var capturedArgs []any
 	outbox := NewOutbox(stubDBTX{
 		queryRow: func(_ context.Context, _ string, args ...any) pgx.Row {
 			capturedArgs = args
 			return stubRow{
-				scan: func(dest ...interface{}) error {
+				scan: func(dest ...any) error {
 					*dest[0].(*pgtype.UUID) = pgtype.UUID{Bytes: expectedID, Valid: true}
 					*dest[1].(*string) = input.AggregateType
 					*dest[2].(*string) = input.AggregateId

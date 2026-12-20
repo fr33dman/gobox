@@ -1,17 +1,16 @@
-// Package polling delivers pending outbox rows in locked batches.
+// Package polling locks pending outbox rows until their acknowledgements are stored.
 package polling
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"time"
 
-	"github.com/fr33dman/gobox/outbox"
+	"github.com/fr33dman/gobox/outbox/internal/postgres"
 	"github.com/fr33dman/gobox/outbox/internal/postgres/sqlc"
 	"github.com/fr33dman/gobox/outbox/internal/relay"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -22,102 +21,105 @@ type (
 		Interval  time.Duration
 		BatchSize int
 	}
-	// Poller holds row locks until delivery succeeds or the transaction rolls back.
+
+	// Poller owns one independent sequence of locking transactions per Run.
 	Poller struct {
 		Pool   *pgxpool.Pool
 		Config Config
 	}
+
+	session struct {
+		pool     *pgxpool.Pool
+		schema   string
+		interval time.Duration
+		limit    int32
+		updated  chan error
+	}
 )
 
-var _ relay.Source = (*Poller)(nil)
+var errInvalidConfig = errors.New("polling requires a pool, schema, positive interval and batch size between 1 and 2147483647")
 
-// Run delivers pending batches and waits after an empty selection.
+// Run connects the locking reader and transactional writer to a dedicated publisher.
 func (p *Poller) Run(ctx context.Context, publish relay.Deliver) error {
 	cfg := p.Config
 	if p.Pool == nil || cfg.Schema == "" || cfg.Interval <= 0 || cfg.BatchSize <= 0 || cfg.BatchSize > math.MaxInt32 {
-		return fmt.Errorf("polling requires a pool, schema, positive interval and batch size between 1 and 2147483647")
+		return errInvalidConfig
 	}
-	searchPath := "pg_catalog, " + pgx.Identifier{cfg.Schema}.Sanitize() + ", pg_temp"
-	for {
-		delivered, err := p.deliverPendingBatch(ctx, searchPath, publish)
+
+	s := session{
+		pool:     p.Pool,
+		schema:   cfg.Schema,
+		interval: cfg.Interval,
+		limit:    int32(cfg.BatchSize),
+		updated:  make(chan error),
+	}
+	pipeline := relay.Pipeline[*sqlc.Queries]{Read: s.read, Publish: publish, Write: s.write}
+
+	return pipeline.Run(ctx)
+}
+
+func (s *session) read(ctx context.Context, batches chan<- relay.Batch[*sqlc.Queries]) error {
+	for ctx.Err() == nil {
+		found, err := s.lockBatch(ctx, batches)
 		if err != nil {
-			return err
+			return fmt.Errorf("deliver pending outbox batch: %w", err)
 		}
-		// Rows may arrive while Kafka acknowledges the previous batch.
-		if delivered {
+
+		// Rows may arrive while Kafka acknowledges even a partially filled batch.
+		if found {
 			continue
 		}
-		timer := time.NewTimer(cfg.Interval)
+
 		select {
 		case <-ctx.Done():
-			timer.Stop()
 			return ctx.Err()
-		case <-timer.C:
+		case <-time.After(s.interval):
 		}
 	}
+
+	return ctx.Err()
 }
 
-// deliverPendingBatch keeps the selected rows locked until publication and the delivery update finish.
-func (p *Poller) deliverPendingBatch(ctx context.Context, searchPath string, publish relay.Deliver) (bool, error) {
-	var delivered bool
-	err := pgx.BeginFunc(ctx, p.Pool, func(tx pgx.Tx) error {
-		queries := sqlc.New(tx)
-		batch, err := p.lockPendingBatch(ctx, queries, searchPath)
-		if err != nil || len(batch.events) == 0 {
-			return err
+func (s *session) lockBatch(ctx context.Context, batches chan<- relay.Batch[*sqlc.Queries]) (bool, error) {
+	var found bool
+	err := postgres.WithSchema(ctx, s.pool, s.schema, func(q *sqlc.Queries) error {
+		rows, err := q.LockPendingEvents(ctx, s.limit)
+		if err != nil {
+			return fmt.Errorf("lock pending events: %w", err)
+		}
+		if len(rows) == 0 {
+			return nil
 		}
 
-		// Record delivery only after Kafka acknowledges every event in the batch.
-		if err := publish(ctx, batch.events); err != nil {
-			return fmt.Errorf("publish batch: %w", err)
+		found = true
+		select {
+		case batches <- relay.Batch[*sqlc.Queries]{Events: eventsFromRows(rows), Checkpoint: q}:
+		case <-ctx.Done():
+			return ctx.Err()
 		}
-		if err := queries.MarkEventsPublished(ctx, batch.ids); err != nil {
-			return fmt.Errorf("mark batch published: %w", err)
+
+		// The writer now owns q. Never roll back concurrently with its UPDATE,
+		// even if the process is stopping. A failed publish closes updated.
+		err, ok := <-s.updated
+		if !ok {
+			return context.Cause(ctx)
 		}
-		delivered = true
-		return nil
+
+		return err
 	})
-	if err != nil {
-		return false, fmt.Errorf("deliver pending outbox batch: %w", err)
-	}
-	return delivered, nil
+
+	return found, err
 }
 
-type pendingBatch struct {
-	events []outbox.Event
-	ids    []pgtype.UUID
-}
+// A locked batch must be updated in its original transaction. The reader
+// commits only after the writer returns ownership of the connection.
+func (s *session) write(ctx context.Context, confirmed <-chan relay.Confirmation[*sqlc.Queries]) error {
+	defer close(s.updated)
 
-// lockPendingBatch selects outbox rows for this transaction and prepares them for publication.
-func (p *Poller) lockPendingBatch(ctx context.Context, queries *sqlc.Queries, searchPath string) (pendingBatch, error) {
-	if err := queries.SetOutboxSearchPath(ctx, searchPath); err != nil {
-		return pendingBatch{}, fmt.Errorf("set outbox search path: %w", err)
-	}
-	rows, err := queries.LockPendingEvents(ctx, int32(p.Config.BatchSize))
-	if err != nil {
-		return pendingBatch{}, fmt.Errorf("lock pending events: %w", err)
-	}
-	if len(rows) == 0 {
-		return pendingBatch{}, nil
+	for batch := range confirmed {
+		err := postgres.MarkPublished(ctx, batch.Checkpoint, batch.Receipts)
+		s.updated <- err
 	}
 
-	batch := pendingBatch{
-		events: make([]outbox.Event, len(rows)),
-		ids:    make([]pgtype.UUID, len(rows)),
-	}
-	for i, row := range rows {
-		batch.ids[i] = row.ID
-		batch.events[i] = outbox.Event{
-			Id:            row.ID.Bytes,
-			AggregateType: row.AggregateType,
-			AggregateId:   row.AggregateID,
-			EventType:     row.EventType,
-			Payload:       string(row.Payload),
-			Headers:       string(row.Headers),
-			CreatedAt:     row.CreatedAt.Time,
-			DedupKey:      row.DedupKey.String,
-			Seq:           int(row.Seq.Int64),
-		}
-	}
-	return batch, nil
+	return nil
 }

@@ -10,26 +10,29 @@ import (
 	kafkago "github.com/segmentio/kafka-go"
 )
 
-// Config describes the resources to create on a disposable test stack.
-type Config struct {
-	DatabaseURL string
-	Brokers     []string
-	Schema      string
-	Replication bool
-	Topics      []kafkago.TopicConfig
-}
+type (
+	// Config describes the resources to create on a disposable test stack.
+	Config struct {
+		DatabaseURL string
+		Brokers     []string
+		Schema      string
+		Replication bool
+		Topics      []kafkago.TopicConfig
+	}
 
-// Environment holds clients for the prepared PostgreSQL schema and Kafka brokers.
-type Environment struct {
-	Postgres *postgres.Client
-	Kafka    *kafka.Client
-}
+	// Environment holds clients for the prepared PostgreSQL schema and Kafka brokers.
+	Environment struct {
+		Postgres *postgres.Client
+		Kafka    *kafka.Client
+	}
+)
 
 // Prepare applies migrations, optionally creates a logical slot, and creates the requested topics.
 func Prepare(ctx context.Context, cfg Config) (*Environment, error) {
 	if len(cfg.Topics) > 0 && len(cfg.Brokers) == 0 {
 		return nil, errors.New("creating test topics requires Kafka brokers")
 	}
+
 	db, err := postgres.New(ctx, cfg.DatabaseURL, cfg.Schema)
 	if err != nil {
 		return nil, err
@@ -46,6 +49,7 @@ func Prepare(ctx context.Context, cfg Config) (*Environment, error) {
 			return nil, err
 		}
 	}
+
 	return &Environment{Postgres: db, Kafka: broker}, nil
 }
 

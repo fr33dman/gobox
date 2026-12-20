@@ -7,8 +7,10 @@ import (
 
 // ContainerCPUTime reads the PostgreSQL container's cumulative CPU usage on cgroup v2.
 // The bool is false when the cgroup counter is unavailable.
-func (c *Client) ContainerCPUTime(ctx context.Context) (microseconds int64, available bool, err error) {
-	err = c.pool.QueryRow(ctx, `
+func (c *Client) ContainerCPUTime(ctx context.Context) (int64, bool, error) {
+	var microseconds int64
+	var available bool
+	err := c.pool.QueryRow(ctx, `
 		SELECT COALESCE(usage, 0), usage IS NOT NULL
 		FROM (
 			SELECT substring(pg_read_file('/sys/fs/cgroup/cpu.stat', 0, 4096, true)
@@ -17,5 +19,6 @@ func (c *Client) ContainerCPUTime(ctx context.Context) (microseconds int64, avai
 	if err != nil {
 		return 0, false, fmt.Errorf("read PostgreSQL container CPU counter: %w", err)
 	}
+
 	return microseconds, available, nil
 }

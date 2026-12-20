@@ -1,4 +1,8 @@
 GOLANGCI_LINT ?= golangci-lint
+export GO111MODULE := on
+
+# Use the patched Go toolchain for builds and analysis without raising the library minimum.
+unit integration vet govulncheck apidiff: export GOTOOLCHAIN ?= go1.27.5+auto
 
 .PHONY: gen
 gen:
@@ -11,9 +15,28 @@ test: unit
 unit:
 	go test ./...
 
+.PHONY: integration
+integration:
+	sh scripts/tests/integration.sh
+
+.PHONY: vet
+vet:
+	go vet -tags=e2e,integration ./...
+
 .PHONY: lint
 lint:
-	$(GOLANGCI_LINT) run --config=golangci-lint.yaml --build-tags=e2e
+	$(GOLANGCI_LINT) run --config=golangci-lint.yaml --build-tags=e2e,integration
+
+# First relay API. Advance to the release tag when publishing the library.
+export API_BASE ?= d6d271d72b5f208ba2be82d20474b48cc5d8e30e
+
+.PHONY: apidiff
+apidiff:
+	sh scripts/tests/apidiff.sh
+
+.PHONY: govulncheck
+govulncheck:
+	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -tags=e2e,integration -test ./...
 
 .PHONY: e2e
 e2e:
@@ -24,31 +47,24 @@ e2e:
 	docker compose -p "$$project" -f tests/docker-compose.yaml up --build --abort-on-container-exit --exit-code-from e2e e2e
 
 .PHONY: tests
-tests: unit lint e2e
-
-BENCH_REPORT_ROOT ?= $(CURDIR)/artifacts/bench
-BENCH_MODES ?= write-only write-slot polling replication
-BENCH_MODE_ARG = $(patsubst -mode=%,%,$(filter -mode=%,$(BENCH_ARGS)))
-BENCH_SELECTED_MODES = $(if $(BENCH_MODE_ARG),$(subst both,polling replication,$(BENCH_MODE_ARG)),$(BENCH_MODES))
+# Keep the checks sequential even with make -j.
+tests:
+	$(MAKE) lint
+	$(MAKE) vet
+	$(MAKE) apidiff
+	$(MAKE) govulncheck
+	$(MAKE) unit
+	$(MAKE) integration
+	$(MAKE) e2e
 
 .PHONY: bench
 bench:
-	@set -eu; \
-	export GOBOX_TEST_POSTGRES_PORT=0 GOBOX_TEST_KAFKA_PORT=0; \
-	export GOBOX_TEST_TRACK_COMMIT_TIMESTAMP=on GOBOX_TEST_TRACK_IO_TIMING=on; \
-	mkdir -p "$(BENCH_REPORT_ROOT)"; \
-	report_root=$$(cd "$(BENCH_REPORT_ROOT)" && pwd); \
-	report_dir=$$(mktemp -d "$$report_root/run-XXXXXXXX"); \
-	printf 'Benchmark data: %s\n' "$$report_dir"; \
-	for mode in $(BENCH_SELECTED_MODES); do ( \
-		project=gobox-bench-$$$$-$$mode; \
-		trap 'docker compose -p "$$project" -f tests/docker-compose.yaml down --volumes' EXIT; \
-		services=postgres; \
-		case "$$mode" in polling|replication) services="postgres kafka";; esac; \
-		docker compose -p "$$project" -f tests/docker-compose.yaml up -d --wait $$services; \
-		docker compose -p "$$project" -f tests/docker-compose.yaml build bench; \
-		docker compose -p "$$project" -f tests/docker-compose.yaml run -T --rm --no-deps \
-			bench -mode="$$mode" -report-stdout $(filter-out -mode=%,$(BENCH_ARGS)) > "$$report_dir/$$mode.json"; \
-		test -s "$$report_dir/$$mode.json"; \
-	); done; \
-	python3 tests/bench/report.py "$$report_dir"
+	@scripts/bench/start.sh
+
+.PHONY: bench-dashboard
+bench-dashboard:
+	python3 tests/bench/summary.py "$(CSV)"
+
+.PHONY: bench-pilot
+bench-pilot:
+	python3 -u tests/bench/pilot.py

@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gobox-relay
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gobox-relay
+  template:
+    metadata:
+      labels:
+        app: gobox-relay
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: relay
+          image: fr33dman/gobox:v1.2.3
+          command: ["/app/gobox-relay"]
+          args:
+            - -mode=polling
+            - -schema=public
+            - -batch-size=100
+            - -poll-interval=250ms
+            - -topic-prefix=
+            - -publish-timeout=10s
+            - -metrics-addr=:9090
+          env:
+            - name: GOBOX_DATABASE_URL
+              value: "postgres://gobox_relay:PASSWORD@postgres:5432/app"
+            - name: GOBOX_KAFKA_BROKERS
+              value: "kafka:9092"
+          ports:
+            - name: metrics
+              containerPort: 9090
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault

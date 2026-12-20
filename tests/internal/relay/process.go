@@ -8,26 +8,9 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"strconv"
 	"sync"
 	"time"
 )
-
-const stopTimeout = 5 * time.Second
-
-// Config identifies the executable and target resources for one relay process.
-type Config struct {
-	Binary       string
-	Mode         string
-	Schema       string
-	TopicPrefix  string
-	Slot         string
-	Publication  string
-	DatabaseURL  string
-	Brokers      string
-	BatchSize    int
-	PollInterval time.Duration
-}
 
 // Process owns a relay process and exposes a context canceled when it exits.
 type Process struct {
@@ -35,29 +18,18 @@ type Process struct {
 	stop func() (string, error)
 }
 
+const stopTimeout = 5 * time.Second
+
 // Start runs the relay. The caller must call Stop to release it.
 func Start(ctx context.Context, cfg Config) (*Process, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
-	// Supply the same connection settings as the clients used by the scenario.
-	args := []string{"-mode=" + cfg.Mode, "-schema=" + cfg.Schema, "-topic-prefix=" + cfg.TopicPrefix}
-	if cfg.Slot != "" {
-		args = append(args, "-slot="+cfg.Slot)
-	}
-	if cfg.Publication != "" {
-		args = append(args, "-publication="+cfg.Publication)
-	}
-	if cfg.BatchSize > 0 {
-		args = append(args, "-batch-size="+strconv.Itoa(cfg.BatchSize))
-	}
-	if cfg.PollInterval > 0 {
-		args = append(args, "-poll-interval="+cfg.PollInterval.String())
-	}
-
 	var logs bytes.Buffer
-	cmd := exec.Command(cfg.Binary, args...)
+
+	//nolint:gosec,noctx // The test harness selects the binary and Stop sends SIGINT before escalating to Kill.
+	cmd := exec.Command(cfg.Binary, cfg.args()...)
 	cmd.Env = append(cmd.Environ(), "GOBOX_DATABASE_URL="+cfg.DatabaseURL, "GOBOX_KAFKA_BROKERS="+cfg.Brokers)
 	cmd.Stdout, cmd.Stderr = &logs, &logs
 	if err := cmd.Start(); err != nil {
@@ -78,10 +50,12 @@ func Start(ctx context.Context, cfg Config) (*Process, error) {
 		close(done)
 	}()
 
-	return &Process{ctx: processCtx, stop: sync.OnceValues(func() (string, error) {
+	stop := sync.OnceValues(func() (string, error) {
 		err := stopProcess(cmd, done, &exitErr)
 		return logs.String(), err
-	})}, nil
+	})
+
+	return &Process{ctx: processCtx, stop: stop}, nil
 }
 
 // Context returns the scenario context with an additional cancellation on relay exit.

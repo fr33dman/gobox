@@ -3,41 +3,190 @@ version: "2"
 
 linters:
   default: standard
-
   enable:
-    - gocognit
-    - gocyclo
-    - funlen
-    - nestif
-    - gocritic
-    - revive
-    - interfacebloat
-    - nolintlint
-    - errorlint
+    - asasalint
+    - bidichk
     - bodyclose
     - contextcheck
+    - copyloopvar
+    - decorder
+    - depguard
+    - durationcheck
+    - err113
+    - errchkjson
+    - errorlint
+    - exhaustive
+    - exhaustruct_v5
+    - fatcontext
+    - funcorder
+    - funlen
+    - gocheckcompilerdirectives
+    - gochecknoglobals
+    - gochecknoinits
+    - gocognit
+    - gocritic
+    - gocyclo
+    - godot
+    - gosec
+    - interfacebloat
+    - ireturn
+    - lll
+    - makezero
+    - misspell
+    - mnd
+    - modernize
+    - nakedret
+    - nestif
+    - nilerr
+    - nilnesserr
+    - nlreturn
+    - noctx
+    - nolintlint
+    - nonamedreturns
+    - nosprintfhostport
+    - paralleltest
+    - perfsprint
+    - prealloc
+    - predeclared
+    - promlinter
+    - revive
+    - rowserrcheck
+    - sqlclosecheck
+    - thelper
+    - tparallel
+    - unconvert
+    - unparam
+    - usetesting
+    - wastedassign
+    - wrapcheck
+    - wsl_v5
 
   settings:
-    gocognit:
-      min-complexity: 15
+    decorder:
+      dec-order: [type, const, var, func]
+      disable-dec-order-check: false
+      disable-dec-num-check: false
+      disable-type-dec-num-check: false
+      ignore-underscore-vars: true
 
-    gocyclo:
-      min-complexity: 15
+    depguard:
+      rules:
+        production:
+          files: ["!$test", "!**/tests/**"]
+          deny:
+            - pkg: github.com/fr33dman/gobox/tests/
+              desc: Test helpers belong in tests only.
+        writer:
+          files:
+            - "${config-path}/gobox.go"
+            - "${config-path}/outbox/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/segmentio/kafka-go
+              desc: Keep the writer independent of Kafka.
+            - pkg: github.com/twmb/franz-go
+              desc: Keep the writer independent of Kafka.
+            - pkg: github.com/fr33dman/gobox/outbox/internal/kafka
+              desc: Publish only from the relay.
+        pipeline:
+          files: ["**/outbox/internal/relay/*.go"]
+          deny:
+            - pkg: github.com/fr33dman/gobox/outbox/internal/
+              desc: Keep database and broker adapters outside the delivery pipeline.
+            - pkg: github.com/segmentio/kafka-go
+              desc: Keep Kafka calls in the publisher.
+            - pkg: github.com/jackc/
+              desc: Keep database calls in PostgreSQL adapters.
+        source:
+          files: ["**/outbox/internal/postgres/**/*.go", "!$test"]
+          deny:
+            - pkg: github.com/fr33dman/gobox/outbox/internal/kafka
+              desc: Submit batches to the relay pipeline.
+            - pkg: github.com/segmentio/kafka-go
+              desc: Submit batches to the relay pipeline.
+        publisher:
+          files: ["**/outbox/internal/kafka/*.go"]
+          deny:
+            - pkg: github.com/fr33dman/gobox/outbox/internal/postgres
+              desc: Keep delivery checkpoints in the source.
+            - pkg: github.com/jackc/
+              desc: Kafka records must be independent of PostgreSQL types.
+        polling:
+          files: ["**/outbox/internal/postgres/polling/*.go"]
+          deny:
+            - pkg: github.com/fr33dman/gobox/outbox/internal/postgres/replication
+              desc: Move shared database code into postgres.
+        replication:
+          files: ["**/outbox/internal/postgres/replication/*.go"]
+          deny:
+            - pkg: github.com/fr33dman/gobox/outbox/internal/postgres/polling
+              desc: Move shared database code into postgres.
+
+    exhaustruct_v5:
+      explicit-mode: true
+      enforce-patterns:
+        - 'github\.com/fr33dman/gobox/outbox\.Event'
+        - 'github\.com/fr33dman/gobox/outbox/internal/relay\.Receipt'
+      allow-empty-returns: true
 
     funlen:
       lines: 80
       statements: 40
       ignore-comments: true
 
-    nestif:
-      min-complexity: 5
+    gocognit:
+      min-complexity: 15
+
+    gocyclo:
+      min-complexity: 15
 
     interfacebloat:
       max: 8
 
+    ireturn:
+      allow: [anon, error, empty, stdlib, 'github\.com/jackc/pgx/v5\.Rows?$']
+
+    lll:
+      line-length: 140
+
+    mnd:
+      checks: [case, condition, operation, return]
+
+    nestif:
+      min-complexity: 5
+
+    nlreturn:
+      block-size: 10
+
     nolintlint:
       require-explanation: true
       require-specific: true
+
+    paralleltest:
+      check-cleanup: true
+
+    rowserrcheck:
+      packages: [github.com/jackc/pgx/v5]
+
+    wrapcheck:
+      ignore-package-globs:
+        - github.com/fr33dman/gobox*
+        - context
+
+    wsl_v5:
+      default: none
+      enable: [err, leading-whitespace, trailing-whitespace]
+
+  exclusions:
+    rules:
+      # CLI diagnostics and test failures do not form a public error contract.
+      - path: '(^tests/|^outbox/cmd/|_test\.go$)'
+        linters: [err113]
+      - path: '(^tests/|_test\.go$)'
+        linters: [exhaustruct_v5, wrapcheck]
+      # These tests share process environment, database objects or broker state.
+      - path: '(^tests/e2e/|/config_test\.go$|/delivery_test\.go$|_integration_test\.go$)'
+        linters: [paralleltest]
 
 formatters:
   enable:

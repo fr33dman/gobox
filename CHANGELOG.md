@@ -4,4 +4,4 @@
 
 ### Added
 
-- Added PostgreSQL polling and logical replication sources for the Kafka relay.
+- Added PostgreSQL polling and logical replication relays to Kafka.

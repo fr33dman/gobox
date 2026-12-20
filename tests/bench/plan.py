@@ -6,6 +6,8 @@ import itertools
 import random
 import sys
 
+from summary import PLAN_FIELDS
+
 
 PILOT = (
     # Target events/s, events per transaction, payload bytes, partitions.
@@ -38,25 +40,29 @@ def full_cases():
                 yield (*workload, partitions, "polling", batch, interval)
 
 
+def write_plan(output, phase, seed=42):
+    """Write the same shuffled plan for the CLI and the pilot runner."""
+    if phase == "pilot":
+        cases, repeats = list(pilot_cases()), 3
+    else:
+        cases, repeats = list(full_cases()), 5
+
+    rng = random.Random(seed)
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(PLAN_FIELDS)
+    for repeat in range(1, repeats + 1):
+        rng.shuffle(cases)
+        for order, case in enumerate(cases, 1):
+            writer.writerow((repeat, order, *case, case[0] * 60))
+
+
 def main():
     """Produce a repeatable run order with one independently provisioned case per row."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("pilot", "full"))
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    if args.phase == "pilot":
-        cases, repeats = list(pilot_cases()), 3
-    else:
-        cases, repeats = list(full_cases()), 5
-
-    rng = random.Random(args.seed)
-    writer = csv.writer(sys.stdout, lineterminator="\n")
-    writer.writerow(("repeat", "order", "rate", "batch", "payload_bytes", "partitions",
-                     "mode", "relay_batch", "poll_interval_ms", "events"))
-    for repeat in range(1, repeats + 1):
-        rng.shuffle(cases)
-        for order, case in enumerate(cases, 1):
-            writer.writerow((repeat, order, *case, case[0] * 60))
+    write_plan(sys.stdout, args.phase, args.seed)
 
 
 if __name__ == "__main__":

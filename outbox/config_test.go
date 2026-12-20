@@ -6,17 +6,11 @@ import (
 )
 
 func TestConfigurationLoadFromEnvUsesDefault(t *testing.T) {
-	originalValue, hadOriginalValue := os.LookupEnv("GOBOX_GOOSE_TABLE_NAME")
+	// Let testing restore the process environment after exercising an absent key.
+	t.Setenv("GOBOX_GOOSE_TABLE_NAME", "")
 	if err := os.Unsetenv("GOBOX_GOOSE_TABLE_NAME"); err != nil {
 		t.Fatalf("Unsetenv() error = %v", err)
 	}
-	t.Cleanup(func() {
-		if !hadOriginalValue {
-			_ = os.Unsetenv("GOBOX_GOOSE_TABLE_NAME")
-			return
-		}
-		_ = os.Setenv("GOBOX_GOOSE_TABLE_NAME", originalValue)
-	})
 
 	var cfg Configuration
 	if err := cfg.LoadFromEnv(); err != nil {

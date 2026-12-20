@@ -4,6 +4,7 @@ package kafka
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	kafkago "github.com/segmentio/kafka-go"
@@ -13,6 +14,16 @@ import (
 type Client struct {
 	brokers []string
 	client  *kafkago.Client
+}
+
+// Addresses splits a comma-separated list while preserving the broker order.
+func Addresses(value string) []string {
+	brokers := strings.Split(value, ",")
+	for i := range brokers {
+		brokers[i] = strings.TrimSpace(brokers[i])
+	}
+
+	return brokers
 }
 
 // New prepares a client for the supplied test brokers.
@@ -65,5 +76,6 @@ func (c *Client) EndOffset(ctx context.Context, topic string, partition int) (in
 			return offset.LastOffset, nil
 		}
 	}
+
 	return 0, fmt.Errorf("missing end offset for %s/%d", topic, partition)
 }
