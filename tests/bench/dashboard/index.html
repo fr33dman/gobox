@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>GoBoX · Результаты бенчмарка</title>
+<style>{{style.css}}</style>
+</head>
+<body>
+<header>
+  <div class="shell line">
+    <div class="brand"><svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true">
+      <path fill="#5b52ec" d="M15 1 29 8.5 15 16 1 8.5Z"/>
+      <path fill="#9893ff" d="M1 11.5 13.5 18.3V31L1 24Z"/>
+      <path fill="#3730a3" d="M29 11.5 16.5 18.3V31L29 24Z"/>
+    </svg>GoBoX<span>Benchmarks</span></div>
+    <div class="line actions">
+      <button id="download" title="Скачать текущий CSV"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>CSV</span></button>
+      <button class="primary" id="open"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>Открыть CSV</button>
+      <input type="file" id="file" accept=".csv,text/csv" hidden>
+    </div>
+  </div>
+</header>
+<main class="shell">
+  <p id="error" role="alert" hidden></p>
+  <div class="line heading">
+    <div>
+      <h1>Сравнение режимов</h1>
+      <div class="subtitle"><span id="filename"></span> <span id="scope"></span></div>
+    </div>
+    <div class="line filters">
+      <select id="settings" title="Размер пачки и интервал polling" aria-label="Настройки polling" hidden></select>
+      <select id="rate" aria-label="Целевая нагрузка"></select>
+      <select id="repeat" aria-label="Повтор"></select>
+    </div>
+  </div>
+  <div class="stats">
+    <article>
+      <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Успешные прогоны</div>
+      <strong id="success"></strong><button id="issues" hidden></button>
+    </article>
+    <article>
+      <div><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>Уникальные доставки</div>
+      <strong id="delivered"></strong>
+    </article>
+    <article>
+      <div><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M5 16H4V4h12v1"/></svg>Дубликаты</div>
+      <strong id="duplicates"></strong>
+    </article>
+    <article>
+      <div><svg viewBox="0 0 24 24"><path d="m12 3 8 3v6q0 5-8 9-8-4-8-9V6l8-3ZM12 8v4m0 3v.1"/></svg>Пропуски</div>
+      <strong id="missing"></strong>
+    </article>
+  </div>
+
+  <div class="panels">
+    <section class="chart">
+      <nav id="metrics" aria-label="Метрика">
+        <button data-metric="kafka">Kafka p99</button>
+        <button data-metric="commit">COMMIT p99</button>
+        <button data-metric="postgres">PostgreSQL</button>
+        <button data-metric="wal">WAL</button>
+        <button data-metric="rate">Скорость записи</button>
+      </nav>
+      <div class="chart-body">
+        <div class="line chart-heading">
+          <h2 id="title"></h2>
+          <select id="db-metric" aria-label="Метрика PostgreSQL" hidden></select>
+          <div id="legend" class="line"></div>
+        </div>
+        <div class="scroll" id="scroll">
+          <div id="plot"><div id="axis"></div><div id="groups"></div></div>
+        </div>
+        <div class="line note">
+          <span id="caption"></span>
+          <span>Выберите столбцы для разбора</span>
+        </div>
+      </div>
+    </section>
+    <section class="detail" aria-live="polite">
+      <div class="line">
+        <h2 id="profile"></h2>
+        <div class="line controls">
+          <button id="prev" aria-label="Предыдущий профиль">‹</button>
+          <button id="next" aria-label="Следующий профиль">›</button>
+        </div>
+      </div>
+      <dl id="config"></dl>
+      <div id="comparison"></div>
+      <div class="line minor"><b id="samples"></b><span id="unit"></span></div>
+      <div id="values"></div>
+      <button id="inspect">Прогоны профиля <span>↓</span></button>
+    </section>
+  </div>
+
+  <section id="database" hidden>
+    <div class="line table-heading">
+      <h2>Нагрузка на PostgreSQL <span id="db-profile"></span></h2>
+      <span class="minor">Медианы успешных прогонов</span>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>Режим</th><th>CPU, ядра</th><th>CPU, с</th><th>COMMIT p50, мс</th>
+          <th>p95, мс</th><th>p99, мс</th><th>Обновлено строк</th><th>WAL, МБ</th>
+        </tr></thead>
+        <tbody id="db-rows"></tbody>
+      </table>
+    </div>
+    <p class="minor">CPU контейнера усреднён за период записи. 1 ядро соответствует 100% одного ядра.
+      Счётчики PostgreSQL охватывают всю базу и могут обновляться с задержкой.</p>
+  </section>
+
+  <section id="runs">
+    <div class="line table-heading">
+      <h2>Прогоны <span id="count"></span></h2>
+      <div class="line filters">
+        <button id="subset" hidden></button>
+        <select id="mode" aria-label="Режим"></select>
+        <select id="status" aria-label="Статус">
+          <option value="">Все статусы</option>
+          <option value="ok">Успешные</option>
+          <option value="failed">Ошибка</option>
+          <option value="underfed">Недогруз</option>
+          <option value="issues">Все отклонения</option>
+        </select>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>№</th><th>Режим</th><th>Повтор</th><th>Цель, соб/с</th><th>Соб/транз.</th>
+          <th>Payload</th><th>Факт, соб/с</th><th>COMMIT p99, мс</th><th>Kafka p99, мс</th>
+          <th>WAL, МБ</th><th>Статус</th><th></th>
+        </tr></thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+    <div class="line footer">
+      <span id="page"></span>
+      <div class="line controls">
+        <button id="back" aria-label="Назад по таблице">‹</button>
+        <button id="forward" aria-label="Вперёд по таблице">›</button>
+      </div>
+    </div>
+  </section>
+  <footer>GoBoX · <span id="version"></span> &nbsp; / &nbsp; Агрегация по успешным прогонам. Пустое значение означает отсутствие измерения. WAL измеряется за период записи.</footer>
+</main>
+<script type="application/json" id="dataset">{{dataset}}</script>
+<script>{{data.js}}</script>
+<script>{{view.js}}</script>
+</body>
+</html>
