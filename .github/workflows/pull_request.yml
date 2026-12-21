@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: k8s-runners
+    runs-on: k8s-runners-personal
     container: golang:1.27.0-bookworm
     steps:
       - name: Check out source
@@ -17,7 +17,7 @@ jobs:
         run: go test ./...
 
   lint:
-    runs-on: k8s-runners
+    runs-on: k8s-runners-personal
     container: golangci/golangci-lint:v2.13.2
     steps:
       - name: Check out source
@@ -29,7 +29,7 @@ jobs:
     needs:
       - test
       - lint
-    runs-on: k8s-runners
+    runs-on: k8s-runners-personal
     container:
       image: moby/buildkit:v0.33.0-ubuntu
     env:

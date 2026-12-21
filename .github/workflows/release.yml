@@ -15,7 +15,7 @@ env:
 
 jobs:
   publish:
-    runs-on: k8s-runners
+    runs-on: k8s-runners-personal
     container:
       image: moby/buildkit:v0.33.0-ubuntu
     steps:
